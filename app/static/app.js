@@ -204,13 +204,25 @@
         redirect: "follow",
         signal: przerwij ? przerwij.signal : undefined,
       })
-        .then(function (odp) {
+        .then(async function (odp) {
           clearTimeout(zegar);
           if (!odp.ok) throw new Error("HTTP " + odp.status);
-          wyczyscSzkic(form);
           if (odp.url && odp.url.indexOf("/podsumowanie") !== -1) {
+            wyczyscSzkic(form);
             location.replace(odp.url);
           } else {
+            const karta = form.closest(".cwiczenie");
+            if (karta) {
+              const strona = new DOMParser().parseFromString(await odp.text(), "text/html");
+              const po = strona.getElementById(karta.id);
+              if (!po) throw new Error("Brak potwierdzenia sesji");
+              const lista = Array.from(strona.querySelectorAll(".cwiczenie"));
+              const pozostale = lista.filter(c => !c.classList.contains("ukonczone"));
+              const cel = po.classList.contains("ukonczone")
+                ? pozostale.find(c => lista.indexOf(c) > lista.indexOf(po)) || pozostale[0] : po;
+              history.replaceState(null, "", "#" + (cel || po).id);
+            }
+            wyczyscSzkic(form);
             location.reload();
           }
         })
@@ -221,5 +233,40 @@
           pokazBlad(form, "Nie doszło do serwera. Liczby zostają — kliknij ✓ jeszcze raz.");
         });
     });
+  });
+})();
+
+
+/* Zwijanie ćwiczeń: otwarcie karty = „robię teraz”.
+ * Karta, której jeszcze nie ruszono i która nie jest następna, ma formularz
+ * `.robie-teraz` — wysyłamy go, więc serwer przestawia kartę i zapisuje, że ćwiczenie
+ * idzie w tej kolejności (pominięte ćwiczenie 1, robione 3). Po przeładowaniu hash
+ * `#poz-N` otwiera właśnie tę kartę. Bez JS radio i etykieta też otwierają kartę. */
+(function () {
+  "use strict";
+
+  function radio(id) { return document.getElementById("otw-" + id); }
+
+  var m = /^#poz-(\d+)$/.exec(location.hash);
+  if (m && radio(m[1])) {
+    radio(m[1]).checked = true;
+    var karta = document.getElementById("poz-" + m[1]);
+    if (karta) karta.scrollIntoView({ block: "start" });
+  }
+
+  if (!m) {
+    const pierwsza = document.querySelector(".aktualne .przelacznik-otwarcia");
+    if (pierwsza) pierwsza.checked = true;
+  }
+  document.addEventListener("click", function (e) {
+    var cel = e.target.closest("[data-zwin]");
+    if (!cel) return;
+    e.preventDefault();
+    var r = radio(cel.getAttribute("data-zwin"));
+    if (!r) return;
+    if (r.checked) { r.checked = false; return; }
+    var forma = document.querySelector("#poz-" + cel.getAttribute("data-zwin") + " .robie-teraz");
+    if (forma) { forma.submit(); return; }
+    r.checked = true;
   });
 })();

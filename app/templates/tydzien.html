@@ -38,7 +38,7 @@
   tygodniu (urlop, wolne w domu) dodaje się plusem — zamknięcie treningu nie
   przeskakuje samo na następny.
 #}
-<section class="karta naglowek-tygodnia nawigacja-tygodni">
+<section class="karta naglowek-tygodnia nawigacja-tygodni hero">
   <a class="strzalka" href="/?tydzien={{ poprzedni }}" aria-label="Poprzedni tydzień">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
   </a>
@@ -56,9 +56,9 @@
 </section>
 
 {% if not sesja %}
-<section class="karta naglowek-treningu">
+<details class="karta naglowek-treningu"><summary>Kalendarz</summary>
   {{ karta_dat() }}
-</section>
+</details>
 {% endif %}
 
 {% for w in wykonane %}
@@ -80,15 +80,16 @@
 {% endif %}
 
 {% if sesja %}
-<section class="karta naglowek-treningu">
+<details class="karta naglowek-treningu"><summary>Kalendarz i ciężary</summary>
   {{ karta_dat(pozycje|length) }}
   {% if dodany %}<p class="notka">Dodatkowy trening w tym tygodniu — kolejny z planu.</p>
   {% elif poprzedni_w_kolejce and sesja.label != poprzedni_w_kolejce %}<p class="notka">Najpierw {{ poprzedni_w_kolejce }}.</p>{% endif %}
-</section>
-
+</details>
+<h2 class="section-title">Ćwiczenia · {{ pozycje|length }}</h2>
 <ol class="lista-plan trening-plan karta">
   {% for p in pozycje %}
   <li class="plan-item">
+    <button class="demo" data-pokaz="{{ p.exercise_slug }}" hidden aria-label="Jak wykonać {{ p.exercise }}?">▷</button>
     <div class="wiersz-glowny">
       <span class="numer">{{ p.ordinal }}</span>
       <span class="nazwa">{{ p.exercise }}</span>

@@ -34,19 +34,30 @@ Instrukcja dla niego jest w sekcji **„Instrukcja dla asystenta AI"** niżej.
 
 ## Co to umie
 
-**Trzy zakładki na dole ekranu, obsługiwane kciukiem jednej ręki:**
+**Seria** ma dwie główne zakładki, Trening i Historia. W stopce znajdziesz Postęp i Instruktaże.
 
 - **Trening** — tydzień, strzałkami w przód i w tył, z mini-kalendarzem.
   Plan jest kolejką: jeden trening na tydzień, a drugi w tym samym tygodniu
   dodajesz przyciskiem „+". Ramka **„Idzie w górę"** podpowiada, gdzie dołożyć
   ciężar, bo ostatnio wszystkie serie doszły do górnego progu powtórzeń.
-  W trakcie treningu wszystkie serie widać od razu, z podstawionym ciężarem
-  i liczbą powtórzeń. Potwierdzasz zielonym haczykiem albo poprawiasz liczby.
+  W trakcie treningu otwiera się bieżące ćwiczenie. Poprawiasz liczbę powtórzeń
+  przyciskami − i +, a po „Zapisz serię” widzisz kolejną serię lub ćwiczenie.
   **„▶ Robię teraz"** przenosi ćwiczenie na górę, gdy robisz je w innej
   kolejności niż w planie.
 - **Historia** — zamknięte treningi, od najnowszego, z podsumowaniem każdego.
 - **Postęp** — wykres na ćwiczenie: szacowany ciężar maksymalny (1RM), ciężar,
   tonaż albo powtórzenia.
+
+**Instruktaże** zawierają siedem lokalnych animacji 3D z opcjonalnym polskim lektorem.
+Odtwarzacz zapamiętuje ustawienie głosu w przeglądarce. Przycisk „Jak wykonać?”
+pojawia się także przy ćwiczeniach o identyfikatorach `rotacja-zewnetrzna-guma`,
+`rotacja-wewnetrzna-guma`, `unoszenie-yt-lezac` (warianty T i Y), `unoszenie-t`,
+`unoszenie-y`, `przysiad-bulgarski`, `most-biodrowy` i `dead-bug`.
+Przy obu rotacjach kolor gumy zapisuje się w notatce serii.
+Biblioteka działa również bez planu. Aktualizacja istniejącej instalacji wymaga
+przebudowy aplikacji, bez ponownego zakładania bazy.
+Jeśli chcesz dodać te ćwiczenia do istniejącego katalogu, wykonaj w bazie treningowej
+sam plik `db/seeds/0007_animacje.sql`. Pomija on istniejące identyfikatory i aliasy.
 
 **Przy każdym ćwiczeniu:** podmiana na inne (gdy sprzęt zajęty), pytanie „czy coś
 boli?" z opisem, skala wysiłku 1–5 i faktyczna przerwa przed serią.

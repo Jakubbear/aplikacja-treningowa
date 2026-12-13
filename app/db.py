@@ -253,7 +253,7 @@ def plan_items(planned_session_id: int, performed_session_id: int | None = None)
             select pi.id, pi.ordinal, pi.sets, pi.reps_min, pi.reps_max,
                    pi.duration_seconds, pi.weight_planned_kg, pi.superset_group,
                    pi.rest_seconds, pi.progression_note,
-                   ex.id as exercise_id, ex.name as exercise, ex.measure,
+                   ex.id as exercise_id, ex.name as exercise, ex.slug as exercise_slug, ex.measure,
                    ex.default_bar_weight_kg
               from training.planned_item pi
               join training.exercise ex on ex.id = pi.exercise_id

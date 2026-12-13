@@ -1,0 +1,110 @@
+:root {
+ --tlo:#101015;--karta:#1c1c25;--karta-obwod:#32313c;--wiersz:#1c1c25;
+ --wiersz-obwod:#373644;--pole:#15151c;--tekst:#f5f4fb;--przygaszony:#b4b1c6;
+ --akcent:#b5a0ff;--akcent-cichy:#382c59;--zrobione:#83ebc8;--zrobione-cichy:#183c34;
+ --waga-drobnych:500;
+}
+body{padding-bottom:32px;font-size:15px}
+[hidden]{display:none!important}
+.seria-nav{background:#15151c;border-bottom:1px solid var(--karta-obwod)}
+.seria-nav>div,main,.seria-footer{width:100%;max-width:680px;margin:auto;padding:16px 14px}
+.seria-nav>div,.seria-footer,.player .row{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.seria-nav>div{padding-block:10px}
+.seria-nav a,.seria-footer a,.seria-footer button,.player button,.pomin,.demo,.krok button{
+ font:600 14px/1.3 "Segoe UI",sans-serif;min-height:42px;border:0;background:transparent;
+ text-decoration:none;color:var(--przygaszony);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:0 12px;border-radius:22px;width:auto
+}
+.seria-nav a.brand{margin-right:auto;font-size:23px;letter-spacing:-1.3px;color:white;padding:0 4px}
+.brand i{width:7px;height:24px;transform:skew(-20deg);background:var(--akcent);box-shadow:10px 0 var(--akcent),20px 0 var(--akcent);border-radius:2px;margin:0 24px 0 4px}
+.seria-nav .on,.player .on,.player [aria-pressed=true],button.demo{background:#382c59;color:#cebeff}
+.seria-footer{border-top:1px solid var(--karta-obwod);justify-content:center;gap:24px}
+.pasek{position:static;background:var(--tlo);max-width:680px;margin:auto}
+main{padding-top:22px}
+.karta{box-shadow:none;border:1px solid var(--karta-obwod);border-radius:18px;margin:0 0 11px;background:var(--karta)}
+.karta.hero,.karta.naglowek-sesji,.naglowek-tygodnia:not(.hero){
+ background:url('/static/hantel.svg') right 13px center / 32% auto no-repeat,radial-gradient(circle at 82% 55%,#533daa,transparent 46%),linear-gradient(112deg,#27213e,#342665);
+ border:1px solid #493977;border-radius:21px;padding:24px 34% 24px 20px;text-align:left;min-height:140px
+}
+.karta.hero h1,.karta.naglowek-sesji h1,.naglowek-tygodnia h1{font-size:clamp(23px,4vw,32px);letter-spacing:-1px;color:white;line-height:1.13;text-align:left}
+.karta.hero.nawigacja-tygodni{position:relative;display:flex;align-items:center;padding:24px 33% 24px 42px;background-position:right 32px center,center,center}
+.hero .srodek{text-align:left}.hero .strzalka{position:absolute;top:calc(50% - 22px);width:38px;min-width:0;background:none;color:white}
+.hero .strzalka:first-child{left:0}.hero .strzalka:last-child{right:0}
+.hero .meta,.hero .opis-tygodnia{color:#ded6f5;font-size:14px}
+progress{accent-color:#c3afff;width:100%;height:9px}
+summary{cursor:pointer;color:var(--przygaszony);font-size:14px;font-weight:500;line-height:2}
+.naglowek-treningu{padding:10px 16px}
+.naglowek-treningu[open] summary{margin-bottom:14px}
+h2.section-title:not(.nazwa){color:white;font-size:19px;letter-spacing:-.4px;text-transform:none;margin:20px 0 12px;font-weight:650}
+.trening-plan.karta{background:none;border:none;padding:0}
+.trening-plan .plan-item{background:var(--karta);padding:14px 15px;border-radius:16px;border:1px solid var(--karta-obwod);margin:0 0 9px}
+.trening-plan .plan-item .demo{float:right;width:44px;font-size:20px;margin-left:5px}
+.trening-plan .plan-item .plan{margin:1px 0 0 46px;font-size:14px}
+.karta .numer{width:34px;height:34px;border-radius:11px;color:#cebeff;background:#382c59;font-size:14px;display:grid;place-items:center;flex:none}
+.karta.cwiczenie,.karta.cwiczenie.aktualne{padding:14px;border:1px solid var(--karta-obwod);scroll-margin-top:14px;box-shadow:none}
+.karta.cwiczenie:has(.przelacznik-otwarcia:checked){border-color:#7560bf}
+.karta-glowa .nazwa,.trening-plan .nazwa{font-size:17px;letter-spacing:-.3px;line-height:1.25;color:var(--tekst)}
+.karta-glowa small{display:block;color:var(--przygaszony);font-weight:400;font-size:14px;margin-top:3px}
+.karta-glowa{gap:8px;align-items:center;flex-wrap:wrap}
+.karta-glowa .nazwa{flex:1;min-width:105px}
+.karta-glowa .ikona{width:34px;min-width:34px;background:none;border:0;color:var(--przygaszony)}
+.przelacznik-otwarcia:not(:checked)~.karta-glowa :is(.ikona-zamiany,.ikona-edycji),.ikona-edycji.nieczynna{display:none}
+.cwiczenie>.demo{width:100%;border-radius:11px}
+.cwiczenie .planowana~.planowana{display:none}
+.cwiczenie .planowana{padding:0;background:none;border:none}
+.cwiczenie .planowana form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center}
+.planowana .nr-serii,.planowana .potwierdz{grid-column:1/-1}
+.planowana .nr-serii{color:var(--tekst);font-size:16px;margin:0}
+.planowana .pole:has([name=repetitions]),.planowana .pole:has([name=duration_seconds]){grid-column:1;grid-row:2}
+.planowana .pole{min-width:0;width:100%}
+.planowana .etykieta{font-size:13px;text-transform:none;letter-spacing:0}
+.planowana .wejscie input{height:48px;font-size:17px}
+.planowana .krok{display:flex;background:var(--pole);border-radius:11px;border:1px solid var(--wiersz-obwod);align-items:center}
+.planowana .krok button{font-size:20px;padding:0;width:37px;flex:none}
+.planowana .krok input{min-width:0;text-align:center;padding:0;height:46px;appearance:textfield;border:0}
+.krok input::-webkit-inner-spin-button{appearance:none}
+.planowana .extra{grid-column:1/-1;min-width:0}
+.extra summary{list-style:none;padding:6px 0;max-width:75%}
+.planowana .pomin{justify-self:end;grid-column:2;grid-row:3;z-index:1}
+.planowana .extra:has(~.pomin){grid-row:3}
+.planowana .potwierdz,.glowny:not(.konczacy){width:100%;font-size:16px;min-height:50px;border-radius:13px;background:#af97ff;color:#18122e;margin:0;border:none}
+.feedback,.zamkniecie{margin-top:12px}
+.seria-footer button:hover,.player button:hover{color:white}
+.player{background:var(--karta);color:var(--tekst)}
+.player h2:not(.nazwa){text-transform:none;color:white;font-size:18px;letter-spacing:0}
+.player small{display:block;color:var(--przygaszony);font-size:14px}
+.player svg{width:18px;height:18px}.player button.pozycja{display:flex;width:100%;justify-content:start;padding:12px}
+.player .pozycja:hover{background:#382c59}
+.player input[type=range]{width:auto;padding:0;min-width:0}
+.player{width:min(94vw,630px);padding:16px;border:1px solid #454254;border-radius:20px;overscroll-behavior:contain}.player h2{margin:0}.player button{padding:0 10px;border-radius:10px;font-size:14px}.player video{display:block;width:100%;background:#09090c;border-radius:12px;margin:12px 0;max-height:52dvh;aspect-ratio:16/9}.player .row{flex-wrap:wrap}.player small{margin:12px 4px 2px;line-height:1.55}.player::backdrop{background:#05040ad9}.player .close{font-size:24px}.player .bar{margin-top:10px}.player .sound{border:1px solid #484357}body:has(dialog[open]){overflow:hidden}
+.trening-plan .plan-item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
+.trening-plan .plan-item .wiersz-glowny{display:flex;flex-wrap:nowrap;grid-column:1;grid-row:1;min-width:0}
+.trening-plan .plan-item .znaczniki{grid-column:1/-1;grid-row:3;margin-top:8px}
+.cwiczenie>.demo{margin-bottom:10px}
+.trening-plan .plan-item .nazwa{overflow-wrap:anywhere}
+.trening-plan .plan-item .demo{grid-column:2;grid-row:1/3}
+.trening-plan .plan-item .plan{grid-row:2;grid-column:1;text-align:left}
+.planowana .ikona.potwierdz{font-size:16px;color:#18122e;background:#af97ff}
+.planowana .extra[open]~.pomin{align-self:start}
+.cwiczenie:has(.przelacznik-otwarcia:checked) .karta-glowa .nazwa{min-width:100px}
+.cwiczenie .karta-glowa .nazwa small{display:block}
+.cwiczenie.ukonczone .karta-glowa .nazwa small{display:inline;margin-left:6px}
+.cwiczenie .planowana .extra[open]{padding-top:0}
+.cwiczenie .planowana .extra[open] .przerwa{display:block}
+.hero .strzalka svg{width:20px}
+.player .pozycja{color:var(--tekst)}
+
+
+
+.przelacznik-otwarcia{position:absolute;opacity:0;width:1px;height:1px}
+.przelacznik-otwarcia:not(:checked)~:not(.karta-glowa):not(input){display:none}
+.przelacznik-otwarcia:checked~.karta-glowa .ikona-zwin{transform:rotate(180deg)}
+.przelacznik-otwarcia:not(:checked)~.karta-glowa{border:0;margin:0;padding:0}
+.karta-glowa .nazwa{cursor:pointer}
+.planowana .pole-gumy{grid-column:2;grid-row:2}
+.planowana .pomin{grid-column:2;grid-row:3}
+.planowana .potwierdz{grid-row:4}
+.planowana .extra{grid-row:3}
+.planowana .pole-gumy input{padding:0 10px}
+.player .row{margin-bottom:10px}
+.player .row h2{flex:1}
+.player button[aria-pressed=true]{color:#cebeff;background:#382c59}

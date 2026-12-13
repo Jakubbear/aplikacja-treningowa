@@ -1,15 +1,5 @@
 {% extends "base.html" %}
 
-{#
-  Układ karty ćwiczenia wg makiety z 2026-09-13. Zasada: wszystkie serie z planu są
-  widoczne od razu, z podstawionymi liczbami — trening polega na potwierdzaniu albo
-  poprawianiu tego, co już stoi na ekranie, a nie na wypełnianiu pustego formularza
-  między jedną serią a drugą.
-
-  Bez JS działa w całości: każdy wiersz to osobny formularz z własnym przyciskiem.
-  `app.js` tylko chowa przyciski „zapisz" tam, gdzie zapis da się zrobić w tle.
-#}
-
 {% macro pole_ciezaru(nazwa, wartosc, gryf, id, measure) %}
   {# Pytamy o ciężar ŁĄCZNY, razem z gryfem — tak, jak się o nim myśli przy ławce.
      Rozbiciem na gryf i talerze zajmuje się `_rozbij_ciezar` po stronie serwera.
@@ -66,10 +56,18 @@
 
 {% block tresc %}
 
-<section class="karta naglowek-sesji trwa">
+{% set stan = namespace(total=0, done=0) %}
+{% for p in pozycje %}
+  {% set stan.total = stan.total + [p.sets, limit_serii]|min %}
+  {% set stan.done = stan.done + serie.get(p.id, [])|length %}
+{% endfor %}
+<section class="karta naglowek-sesji trwa hero">
   <h1>{{ naglowek.label or 'Trening' }}</h1>
   <p class="meta">{{ naglowek.performed_on.strftime('%d.%m.%Y') }} · {{ naglowek.location|miejsce }} · trwa</p>
+  <p class="meta">Serie: {{ stan.done }} / {{ stan.total }}</p>
+  {% if stan.total %}<progress value="{{ stan.done }}" max="{{ stan.total }}"></progress>{% endif %}
 </section>
+<h2 class="section-title">Ćwiczenia · {{ pozycje|length }}</h2>
 
 {# Pierwsza karta bez żadnej serii to „następne ćwiczenie" — ona nie dostaje
    przycisku „robię teraz", bo już stoi tam, gdzie by ją przeniósł. #}
@@ -103,9 +101,12 @@
   <input type="checkbox" id="edycja-{{ p.id }}" class="przelacznik-edycji">
   <input type="checkbox" id="zamiana-{{ p.id }}" class="przelacznik-zamiany">
 
+  <input type="radio" name="otwarte" id="otw-{{ p.id }}" class="przelacznik-otwarcia">
   <header class="karta-glowa">
     <span class="numer">{{ p.ordinal }}</span>
-    <h2 class="nazwa">{{ p.exercise }}</h2>
+    <h2 class="nazwa" data-zwin="{{ p.id }}">{{ p.exercise }}<small>{{ ile_serii }} × {% if p.measure == 'time' %}{{ p.duration_seconds }} s{% elif p.reps_min == p.reps_max %}{{ p.reps_min }}{% else %}{{ p.reps_min }}–{{ p.reps_max }}{% endif %}</small></h2>
+    <label for="otw-{{ p.id }}" class="ikona ikona-zwin" data-zwin="{{ p.id }}"
+           title="Rozwiń / zwiń ćwiczenie" aria-label="Rozwiń lub zwiń ćwiczenie">▾</label>
 
     <label for="zamiana-{{ p.id }}" class="ikona ikona-zamiany"
            title="Podmień ćwiczenie" aria-label="Podmień ćwiczenie">⇄</label>
@@ -121,6 +122,7 @@
     {% endif %}
 
   </header>
+  <button type="button" class="demo" data-pokaz="{{ p.exercise_slug }}" hidden>▷　Jak wykonać?</button>
 
   {# „Robię teraz" przenosi kartę zaraz za ćwiczenia już zaczęte — ekran idzie
      za faktycznym treningiem. Seria łączona jedzie w całości. Zmienia tylko ten
@@ -212,10 +214,17 @@
         <input type="hidden" name="planned_item_id" value="{{ p.id }}">
         <input type="hidden" name="exercise_id" value="{{ p.exercise_id }}">
         <span class="nr-serii">Seria {{ nr }}</span>
+        {% if p.exercise_slug in ['rotacja-zewnetrzna-guma','rotacja-wewnetrzna-guma'] %}
+        <label class="pole pole-gumy"><span class="etykieta">Kolor gumy</span><span class="wejscie"><input type="text" name="note" id="guma-{{ p.id }}-{{ nr }}" value="{{ zrobione[-1].note or '' if zrobione else '' }}" placeholder="kolor"></span></label>
+        {% else %}
         {{ pole_ciezaru('weight_total_kg', ciezar_domyslny|kg, p.default_bar_weight_kg, 'n-kg-%s-%s'|format(p.id, nr), p.measure) }}
+        {% endif %}
         {{ pole_powtorzen(p.measure, p.reps_max or p.reps_min or '', p.duration_seconds or '', 'n-powt-%s-%s'|format(p.id, nr)) }}
-        <button type="submit" class="ikona potwierdz" title="Zapisz serię" aria-label="Zapisz serię {{ nr }}">✓</button>
-        {% if nr > 1 %}{{ pole_przerwy(none, 'n-prz-%s-%s'|format(p.id, nr), p.rest_seconds or 120) }}{% endif %}
+        {% if nr > 1 %}<details class="extra"><summary>Przerwa</summary>
+          {{ pole_przerwy(none, 'n-prz-%s-%s'|format(p.id, nr), p.rest_seconds or 120) }}
+        </details>{% endif %}
+        <button type="button" class="pomin">Pomiń</button>
+        <button type="submit" class="ikona potwierdz" aria-label="Zapisz serię {{ nr }}">✓　Zapisz serię</button>
       </form>
     </li>
     {% endfor %}
@@ -236,6 +245,7 @@
   </details>
   {% endif %}
 
+  <details class="feedback" {% if odczucie %}open{% endif %}><summary>Ból i wysiłek</summary>
   <form method="post" action="/sesja/{{ naglowek.id }}/odczucie" class="odczucie" data-autozapis>
     <input type="hidden" name="planned_item_id" value="{{ p.id }}">
     <input type="hidden" name="exercise_id" value="{{ p.exercise_id }}">
@@ -283,6 +293,7 @@
 
     <button type="submit" class="zapisz drobny">zapisz odczucie</button>
   </form>
+  </details>
 </section>
 {% endfor %}
 
@@ -311,6 +322,6 @@
   <p class="notka">Po zamknięciu serii nie da się już nadpisać — korekta zapisze się jako nowa wersja.</p>
 </form>
 
-<script src="/static/app.js?v=2026-10-04b" defer></script>
+<script src="/static/app.js?v=seria1" defer></script>
 
 {% endblock %}
