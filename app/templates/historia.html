@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block tresc %}
 
-<section class="karta naglowek-tygodnia">
+<section class="focus-plan page-title section-banner">
+  <span class="section-symbol">{{ icon('M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2') }}</span>
   <h1>Historia</h1>
-  <p class="meta">{{ sesje|length }} zamkniętych treningów</p>
+  <p class="meta">Zakończone treningi · {{ sesje|length }}</p>
 </section>
 
 {% if not sesje %}
@@ -12,7 +13,7 @@
 </section>
 {% endif %}
 
-<ol class="lista-plan">
+<ol class="lista-plan rows">
   {% for s in sesje %}
   <li class="karta trening-historia">
     <a href="/sesja/{{ s.id }}/podsumowanie" class="caly-wiersz">
@@ -20,9 +21,7 @@
         <span class="data">{{ s.performed_on.strftime('%d.%m.%Y') }}</span>
         <span class="nazwa">{{ s.label or 'poza planem' }}</span>
       </div>
-      {# Wpis bez ani jednej serii to nie błąd: tak wygląda dzień samego
-         rozciągania albo sesja wciągnięta z zewnętrznej historii. Zostaje, bo jest
-         danymi, ale nie udaje treningu siłowego — stąd warunek niżej. #}
+
       {% if s.serie %}
       <p class="plan">
         {{ s.cwiczenia }} ćwicz. · {{ s.serie }} serii{% if s.tonaz %} · {{ s.tonaz|kg }} kg objętości{% endif %}

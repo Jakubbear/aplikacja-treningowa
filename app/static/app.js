@@ -1,14 +1,3 @@
-/* Zapis w tle dla pól, które już istnieją w bazie.
- *
- * To jest wyłącznie ulepszenie: każdy formularz ma swój przycisk „zapisz" i działa
- * bez tego pliku. Skrypt chowa przycisk dopiero wtedy, gdy sam wstanie — więc telefon
- * z zablokowanym JS-em dostaje pełną aplikacją, tylko z dodatkowym kliknięciem.
- *
- * Świadomie NIE obejmuje formularzy tworzących serię. Tam zapis zmienia stronę
- * (dochodzi wiersz, przesuwa się numeracja), więc potwierdzenie haczykiem
- * i przeładowanie są uczciwsze niż ciche dopisanie czegoś do bazy.
- */
-
 (function () {
   "use strict";
 
@@ -72,21 +61,6 @@
   });
 })();
 
-/* Zapis nowej serii odporny na zacięcie sieci.
- *
- * 4.10 trzy zapisy w ogóle nie doszły do serwera: serwer odpowiadał w ułamku
- * sekundy na wszystko, co do niego dotarło, a telefon kręcił się bez końca.
- * Zwykły formularz nie ma wtedy wyjścia — zostaje odświeżenie, a odświeżenie
- * kasuje wpisane liczby. Stąd trzy rzeczy:
- *
- * 1. Szkic: każda wpisana liczba ląduje w pamięci telefonu i wraca po odświeżeniu.
- * 2. Limit czasu: po LIMIT_CZASU ms zapis jest przerywany, wiersz robi się czerwony,
- *    a liczby zostają na miejscu — wystarczy ponownie kliknąć haczyk.
- * 3. Identyfikator zapisu: ponowienie niesie ten sam `zapis_id`, więc gdy pierwsza
- *    próba jednak doszła, serwer nie dopisze serii drugi raz.
- *
- * Bez JS formularz nadal działa po staremu — z przeładowaniem strony.
- */
 (function () {
   "use strict";
 
@@ -236,12 +210,6 @@
   });
 })();
 
-
-/* Zwijanie ćwiczeń: otwarcie karty = „robię teraz”.
- * Karta, której jeszcze nie ruszono i która nie jest następna, ma formularz
- * `.robie-teraz` — wysyłamy go, więc serwer przestawia kartę i zapisuje, że ćwiczenie
- * idzie w tej kolejności (pominięte ćwiczenie 1, robione 3). Po przeładowaniu hash
- * `#poz-N` otwiera właśnie tę kartę. Bez JS radio i etykieta też otwierają kartę. */
 (function () {
   "use strict";
 
@@ -265,8 +233,6 @@
     var r = radio(cel.getAttribute("data-zwin"));
     if (!r) return;
     if (r.checked) { r.checked = false; return; }
-    var forma = document.querySelector("#poz-" + cel.getAttribute("data-zwin") + " .robie-teraz");
-    if (forma) { forma.submit(); return; }
     r.checked = true;
   });
 })();

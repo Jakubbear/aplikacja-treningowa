@@ -1,29 +1,23 @@
 {% extends "base.html" %}
 {% block tresc %}
 
-{# Mini-kalendarz miesiąca obok zakresu dat: dni
-   wybranego tygodnia na pomarańczowo. Każdy wiersz jest linkiem do swojego
-   tygodnia — skok o kilka tygodni bez klikania strzałek. #}
-{% macro karta_dat(licznik=None) %}
-<div class="daty">
+{% macro karta_dat() %}
+<div class="daty{{ " bez-ciezarow" if not podbicie }}">
   <div class="mini-kal" aria-label="{{ kalendarz.miesiac }}">
-    <div class="mk-mies">{{ kalendarz.miesiac }}</div>
-    <div class="mk-wiersz mk-naglowek">{% for d in ['P','W','Ś','C','P','S','N'] %}<span>{{ d }}</span>{% endfor %}</div>
+
+    <div class="mk-wiersz mk-naglowek">{% for d in ['Pn','Wt','Śr','Cz','Pt','So','Nd'] %}<span>{{ d }}</span>{% endfor %}</div>
     {% for t in kalendarz.tygodnie %}
-    <a class="mk-wiersz{% if t.wybrany %} wybrany{% endif %}" href="/?tydzien={{ t.pon }}">{% for d in t.dni %}<span class="{% if not d.w_miesiacu %}obcy{% endif %}{% if d.dzis %} dzis{% endif %}">{{ d.dzien }}</span>{% endfor %}</a>
+    <a class="mk-wiersz{% if t.wybrany %} wybrany{% endif %}" href="/?tydzien={{ t.pon }}">{% for d in t.dni %}<span {% if d.dzis %}aria-current="date" {% endif %}class="{% if not d.w_miesiacu %}obcy{% endif %}{% if d.dzis %} dzis{% endif %}">{{ d.dzien }}</span>{% endfor %}</a>
     {% endfor %}
   </div>
-  {# Zakres dat obok kalendarza zszedł — kalendarz go pokazuje, a pełny zakres
-     stoi w pasku u góry. Wolne miejsce po prawej na ramkę „Idzie w górę". #}
+
   <div class="daty-prawo">
-    {% if licznik is not none %}<span class="licznik-cwiczen">{{ licznik }} ćwiczeń</span>{% endif %}
-    {% if podbicie is not none %}
+
+    {% if podbicie %}
     <div class="podbicie">
       <h3>Idzie w górę</h3>
       {% for x in podbicie %}
       <p><span class="strzalka-gora">↑</span> <span class="nazwa-pod">{{ x.exercise }}</span> <span class="kg-pod">{{ x.z|kg }} → <strong>{{ x.na|kg }}</strong></span></p>
-      {% else %}
-      <p class="notka">Ciężary bez zmian — wszystkie serie po 10 dają +2,5 kg.</p>
       {% endfor %}
     </div>
     {% endif %}
@@ -31,35 +25,20 @@
 </div>
 {% endmacro %}
 
-
-{#
-  Jednostką widoku jest tydzień, nie kolejny trening z planu.
-  Strzałki po bokach przechodzą między tygodniami. Drugi trening w tym samym
-  tygodniu (urlop, wolne w domu) dodaje się plusem — zamknięcie treningu nie
-  przeskakuje samo na następny.
-#}
-<section class="karta naglowek-tygodnia nawigacja-tygodni hero">
+<div class="week-panel">
+<section class="karta naglowek-tygodnia nawigacja-tygodni plan-tygodnia">
+  <div class="srodek">
+    <button type="button" class="month" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">{{ kalendarz.miesiac }} {{ icon('M6 9l6 6 6-6') }}</button>
+    {% if not biezacy %}<a class="wroc" href="/?tydzien=">Dzisiaj</a>{% endif %}
+  </div>
   <a class="strzalka" href="/?tydzien={{ poprzedni }}" aria-label="Poprzedni tydzień">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
   </a>
-  <div class="srodek">
-    <h1>{{ tytul_tygodnia }}</h1>
-    {% if biezacy %}
-    <p class="opis-tygodnia">{{ opis }}</p>
-    {% else %}
-    <a class="opis-tygodnia wroc" href="/?tydzien=">{{ opis }} · wróć do bieżącego</a>
-    {% endif %}
-  </div>
   <a class="strzalka" href="/?tydzien={{ nastepny }}" aria-label="Następny tydzień">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </a>
-</section>
-
-{% if not sesja %}
-<details class="karta naglowek-treningu"><summary>Kalendarz</summary>
   {{ karta_dat() }}
-</details>
-{% endif %}
+</section>
 
 {% for w in wykonane %}
 <a class="karta wykonany{% if not w.closed_at %} w-toku{% endif %}"
@@ -80,35 +59,67 @@
 {% endif %}
 
 {% if sesja %}
-<details class="karta naglowek-treningu"><summary>Kalendarz i ciężary</summary>
-  {{ karta_dat(pozycje|length) }}
+
   {% if dodany %}<p class="notka">Dodatkowy trening w tym tygodniu — kolejny z planu.</p>
   {% elif poprzedni_w_kolejce and sesja.label != poprzedni_w_kolejce %}<p class="notka">Najpierw {{ poprzedni_w_kolejce }}.</p>{% endif %}
-</details>
-<h2 class="section-title">Ćwiczenia · {{ pozycje|length }}</h2>
+
+<section class="focus-plan">
+  <div class="plan-name">
+    {% set czesci = tytul_tygodnia.split(' · ', 1) %}
+    {% if czesci|length == 2 %}<span class="block-label">{{ czesci[0] }}</span>{% endif %}
+    <h1>{{ czesci[-1] }}</h1>
+  <div class="count">{{ pozycje|length }} ćwiczeń <b>·</b> {% set liczba = namespace(n=0) %}{% for p in pozycje %}{% set liczba.n = liczba.n + [p.sets, limit_serii]|min %}{% endfor %}{{ liczba.n }} serii</div>
+  </div>
+  {% if mozna_startowac %}<form method="post" action="/sesja/start" class="karta start">
+  <input type="hidden" name="planned_id" value="{{ sesja.planned_id }}">
+  {% set miejsca = [
+    ('dom', 'Dom', 'M3 10l9-7 9 7v11h-7v-7h-4v7H3z'),
+    ('trasa', 'Trasa', 'M6 17h12a4 4 0 0 0 0-8h-6a3 3 0 0 1 0-6h5M4 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 1l3 2-3 2'),
+    ('silownia', 'Siłownia', 'M2 9v6m3-9v12m3-10v8m0-4h8m0-4v8m3-10v12m3-9v6')
+  ] %}
+  <div class="place">
+    <select name="location" aria-label="Miejsce treningu">
+      {% for kod,nazwa,znak in miejsca %}<option value="{{ kod }}">{{ nazwa }}</option>{% endfor %}
+    </select>
+    <details class="places" hidden>
+      <summary aria-label="Miejsce treningu"><span></span>{{ icon('M6 9l6 6 6-6') }}</summary>
+      <div role="group" aria-label="Wybierz miejsce">
+        {% for kod,nazwa,znak in miejsca %}
+        <button type="button" data-place="{{ kod }}">{{ icon(znak) }}{{ nazwa }}</button>
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+  <button type="submit" class="glowny">{{ icon('M6 4l13 8-13 8z') }} Zaczynam trening</button>
+</form>{% endif %}
+</section>
+<details class="fold" open>
+  <summary>Lista ćwiczeń{{ icon('M6 9l6 6 6-6') }}</summary>
 <ol class="lista-plan trening-plan karta">
   {% for p in pozycje %}
   <li class="plan-item">
-    <button class="demo" data-pokaz="{{ p.exercise_slug }}" hidden aria-label="Jak wykonać {{ p.exercise }}?">▷</button>
+    <button class="demo" data-pokaz="{{ p.exercise_slug }}" hidden aria-label="Jak wykonać {{ p.exercise }}?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L19 12 8 19Z" fill="currentColor"/></svg></button>
     <div class="wiersz-glowny">
       <span class="numer">{{ p.ordinal }}</span>
       <span class="nazwa">{{ p.exercise }}</span>
     </div>
 
     <p class="plan">
-      {{ p.sets }}×{% if p.measure == 'time' %}{{ p.duration_seconds }} s{% elif p.reps_min == p.reps_max %}{{ p.reps_min }}{% else %}{{ p.reps_min }}–{{ p.reps_max }}{% endif %}
-      {% if p.weight_planned_kg %} @ {{ p.weight_planned_kg|kg }} kg{% endif %}
+      {{ [p.sets, limit_serii]|min }}×{% if p.measure == 'time' %}{{ p.duration_seconds }} s{% elif p.reps_min == p.reps_max %}{{ p.reps_min }}{% else %}{{ p.reps_min }}–{{ p.reps_max }}{% endif %}
+
+      {% set cel = (cele or {}).get(p.id) %}
+      {% if cel %} @ {{ cel.kg|kg }} kg{% if cel.podbicie %} <span class="strzalka-gora">↑</span>{% endif %}
+      {% elif p.weight_planned_kg %} @ {{ p.weight_planned_kg|kg }} kg{% endif %}
     </p>
     {% if p.superset_group %}<p class="znaczniki"><span class="znacznik">seria łączona {{ p.superset_group }}</span></p>{% endif %}
 
   </li>
   {% endfor %}
 </ol>
+</details>
 
 {% if mozna_startowac %}
-{# Rozdzielenie serii łączonej jest osobną kartą, nie przyciskiem przy każdej
-   pozycji: dotyczy całej grupy naraz i zmienia plan na przyszłość, nie tylko
-   ten tydzień — patrz `db.split_superset_group`. #}
+
 {% set grupy = pozycje|selectattr('superset_group')|map(attribute='superset_group')|unique|list %}
 {% if grupy %}
 <section class="karta rozdziel-grupy">
@@ -123,23 +134,12 @@
 </section>
 {% endif %}
 
-<form method="post" action="/sesja/start" class="karta start">
-  <input type="hidden" name="planned_id" value="{{ sesja.planned_id }}">
-  <label>Gdzie trenujesz
-    <select name="location">
-      <option value="dom" {% if sesja.location == 'dom' %}selected{% endif %}>dom</option>
-      <option value="trasa" {% if sesja.location == 'trasa' %}selected{% endif %}>trasa</option>
-      <option value="silownia" {% if sesja.location == 'silownia' %}selected{% endif %}>siłownia</option>
-    </select>
-  </label>
-  <button type="submit" class="glowny">Zaczynam trening</button>
-</form>
 {% endif %}
-
 {% elif not wykonane %}
 <section class="karta pusty-tydzien">
   <p class="notka">Brak treningu w tym tygodniu.</p>
 </section>
 {% endif %}
 
+</div>
 {% endblock %}

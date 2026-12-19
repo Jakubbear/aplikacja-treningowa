@@ -32,7 +32,7 @@
 <section class="podsumowanie-postepu">
   <div><span>Start</span><strong>{{ start|kg }} {{ jednostka }}</strong></div>
   <div><span>Teraz</span><strong>{{ teraz|kg }} {{ jednostka }}</strong></div>
-  <div class="roznica"><strong>{% if roznica is not none and roznica > 0 %}+{% endif %}{{ roznica|kg }} {{ jednostka }}</strong></div>
+  <div class="roznica"><span>Zmiana</span><strong>{% if roznica is not none and roznica > 0 %}+{% endif %}{{ roznica|kg }} {{ jednostka }}</strong></div>
 </section>
 
 <section class="progresja-tygodniowa">

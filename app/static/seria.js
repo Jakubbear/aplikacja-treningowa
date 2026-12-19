@@ -79,3 +79,66 @@ for(const card of cards){
  const skip=card.querySelector('.pomin')
  if(skip)skip.onclick=()=>openNext(card)
 }
+
+// Minutnik działa wyłącznie w widoku, nigdy nie wysyła formularza.
+for (const button of document.querySelectorAll('.timer')) {
+  const field = button.form.elements.duration_seconds
+  let clock
+  function reset(label) {
+    clearInterval(clock)
+    clock = null
+    button.textContent = label
+    button.setAttribute('aria-pressed', 'false')
+  }
+  field.addEventListener('input', () => reset('Odliczaj'))
+  button.onclick = () => {
+    if (clock) return reset('Odliczaj')
+    if (!field.reportValidity() || field.valueAsNumber <= 0 || !field.value) return
+    const end = Date.now() + field.valueAsNumber * 1000
+    function tick() {
+      const remaining = Math.ceil((end - Date.now()) / 1000)
+      if (remaining <= 0) return reset('Gotowe ✓')
+      button.textContent = remaining + ' s · Stop'
+    }
+    clock = setInterval(tick, 200)
+    button.setAttribute('aria-pressed', 'true')
+    tick()
+  }
+}
+
+for (const picker of document.querySelectorAll('.places')) {
+  const select = picker.previousElementSibling
+  const summary = picker.querySelector('summary')
+  const options = [...picker.querySelectorAll('[data-place]')]
+  function syncPlace() {
+    for (const option of options) {
+      const current = option.dataset.place === select.value
+      option.setAttribute('aria-pressed', String(current))
+      if (current) {
+        summary.querySelector('span').replaceChildren(option.querySelector('svg').cloneNode(true), option.textContent)
+        summary.setAttribute('aria-label', 'Miejsce treningu: ' + option.textContent)
+      }
+    }
+  }
+  for (const option of options) option.onclick = () => {
+    select.value = option.dataset.place
+    select.dispatchEvent(new Event('change', {bubbles:true}))
+    picker.open = false
+    summary.focus()
+  }
+  select.addEventListener('change', syncPlace)
+  window.addEventListener('pageshow', syncPlace)
+  document.addEventListener('click', e => { if (!picker.contains(e.target)) picker.open = false })
+  picker.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { picker.open = false; summary.focus() }
+  })
+  syncPlace()
+  select.hidden = true
+  picker.hidden = false
+}
+for (const item of document.querySelectorAll('.tabs > *')) {
+  item.addEventListener('click', () => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      item.querySelector('svg').animate([{transform:'scale(.78)'},{transform:'scale(1.2) rotate(-8deg)'},{transform:'scale(1)'}], {duration:300})
+  })
+}

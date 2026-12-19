@@ -1,10 +1,3 @@
-"""Połączenie z bazą i zapytania warstwy treningowej.
-
-Cała reszta aplikacji czyta wyłącznie stąd. Zapytania odczytowe idą do widoku
-`training.performed_set_current`, nigdy do tabeli wprost — inaczej po korekcie
-widać byłoby obie wersje serii naraz.
-"""
-
 from __future__ import annotations
 
 import os
@@ -17,15 +10,8 @@ from psycopg_pool import ConnectionPool
 
 _POOL: ConnectionPool | None = None
 
-
 def dsn() -> str:
-    """DSN składany z części, z hasłem czytanym z pliku.
 
-    Ten sam wzorzec co `POSTGRES_PASSWORD_FILE` w stacku bazy: hasło nie jest
-    zmienną środowiskową, więc nie widać go przez `docker inspect` ani ze
-    środowiska sąsiedniego kontenera. `DATABASE_URL` zostaje jako droga na skróty
-    do uruchomienia z laptopa.
-    """
     url = os.environ.get("DATABASE_URL")
     if url:
         return url
@@ -37,33 +23,27 @@ def dsn() -> str:
     haslo = Path(haslo_plik).read_text(encoding="utf-8").strip()
     host = os.environ.get("DATABASE_HOST", "postgres")
     port = os.environ.get("DATABASE_PORT", "5432")
-    uzytkownik = os.environ.get("DATABASE_USER", "health")
-    baza = os.environ.get("DATABASE_NAME", "health")
+    uzytkownik = os.environ.get("DATABASE_USER", "trening")
+    baza = os.environ.get("DATABASE_NAME", "trening")
     return f"postgresql://{uzytkownik}:{quote(haslo)}@{host}:{port}/{baza}"
-
 
 def pool() -> ConnectionPool:
     global _POOL
     if _POOL is None:
-        # `check` sprawdza połączenie przed wydaniem z puli. Bez tego pierwsze
-        # wejście po restarcie bazy (`docker compose restart postgres`) kończy się
-        # błędem 500, bo pula oddaje połączenie zerwane po drugiej stronie.
+
+
+
         _POOL = ConnectionPool(
             dsn(), min_size=1, max_size=4, kwargs={"row_factory": dict_row},
             check=ConnectionPool.check_connection,
         )
     return _POOL
 
-
 @contextmanager
 def cursor():
     with pool().connection() as conn:
         with conn.cursor() as cur:
             yield cur
-
-
-# ----------------------------------------------------------------- katalog
-
 
 def exercises() -> list[dict]:
     with cursor() as cur:
@@ -73,13 +53,8 @@ def exercises() -> list[dict]:
         )
         return cur.fetchall()
 
-
 def find_or_create_exercise(name: str) -> int:
-    """Podmiana ćwiczenia na coś spoza katalogu dopisuje nową pozycję.
 
-    Świadomie liberalne: lepiej mieć w katalogu ćwiczenie wpisane w biegu
-    niż stracić zapis serii, bo nazwa się nie zgadzała.
-    """
     name = name.strip()
     with cursor() as cur:
         cur.execute(
@@ -109,30 +84,15 @@ def find_or_create_exercise(name: str) -> int:
         )
         return new_id
 
-
 _ZNAKI = str.maketrans("ąćęłńóśźż ", "acelnoszz-")
-
 
 def _slugify(name: str) -> str:
     base = name.lower().translate(_ZNAKI)
     base = "".join(ch for ch in base if ch.isalnum() or ch == "-")
     return (base or "cwiczenie")[:60]
 
-
-# ----------------------------------------------------------------- plan
-
-
 def next_session() -> dict | None:
-    """Sesja do zrobienia: otwarta, jeśli trwa, inaczej najbliższa niezrobiona.
 
-    Nie filtruje po dacie dziennej. Przy jednym treningu w tygodniu widok
-    przywiązany do „dziś" byłby pusty przez sześć dni z siedmiu.
-
-    Pomija plany, które zostały zastąpione. Bez tego nowy plan nigdy by się nie
-    pokazał: sesje planu zastąpionego są na zawsze „niezrobione", bo importer
-    historii wstawia treningi z `planned_session_id = NULL` i nic ich nie zamyka.
-    Telefon wyświetlałby najstarszy tydzień do końca świata.
-    """
     with cursor() as cur:
         cur.execute(
             """
@@ -169,9 +129,8 @@ def next_session() -> dict | None:
         )
         return cur.fetchone()
 
-
 def open_session() -> dict | None:
-    """Trening w toku, jeśli jest — ten sam warunek co pierwsza połowa `next_session()`."""
+
     with cursor() as cur:
         cur.execute(
             """
@@ -185,24 +144,25 @@ def open_session() -> dict | None:
         )
         return cur.fetchone()
 
-
 def plan_queue() -> list[dict]:
-    """Niezrobione treningi aktywnego planu, po kolei.
 
-    Widok jest tygodniowy, a plan to kolejka: data `planned_on`
-    jest orientacyjna, a o tym, w którym tygodniu wypada trening, decyduje
-    rozkład w `main.rozloz_kolejke`. Pomija treningi w toku — te są już
-    wykonane w jakimś tygodniu, nie zaplanowane. `plan_ruszyl` mówi, czy z tego
-    planu zrobiono już cokolwiek: dopóki nie, plan nie wchodzi przed swoją datę.
-    """
     with cursor() as cur:
         cur.execute(
             """
             select pl.id as planned_id, pl.label, pl.planned_on, pl.location, pl.notes,
+
                    exists (
+                       with recursive wersje(id) as (
+                           select pl.plan_id
+                           union all
+                           select tp.supersedes
+                             from training.training_plan tp
+                             join wersje w on w.id = tp.id
+                            where tp.supersedes is not null
+                       )
                        select 1 from training.performed_session ps
                          join training.planned_session p2 on p2.id = ps.planned_session_id
-                        where p2.plan_id = pl.plan_id
+                        where p2.plan_id in (select id from wersje)
                    ) as plan_ruszyl
               from training.planned_session pl
              where not exists (
@@ -218,9 +178,8 @@ def plan_queue() -> list[dict]:
         )
         return cur.fetchall()
 
-
 def sessions_in_week(monday) -> list[dict]:
-    """Treningi wykonane (albo w toku) w tygodniu od poniedziałku `monday`."""
+
     with cursor() as cur:
         cur.execute(
             """
@@ -238,46 +197,79 @@ def sessions_in_week(monday) -> list[dict]:
         )
         return cur.fetchall()
 
-
 def plan_items(planned_session_id: int, performed_session_id: int | None = None) -> list[dict]:
-    """Pozycje planu w kolejności ekranu.
 
-    Bez wykonania (widok tygodnia) — kolejność z planu. W trwającej sesji
-    — kolejność przestawiona przez użytkownika, jeśli ją ruszał
-    (`training.performed_item_order`), a pozycje bez wpisu idą na koniec
-    w porządku planu.
-    """
     with cursor() as cur:
         cur.execute(
             """
             select pi.id, pi.ordinal, pi.sets, pi.reps_min, pi.reps_max,
-                   pi.duration_seconds, pi.weight_planned_kg, pi.superset_group,
-                   pi.rest_seconds, pi.progression_note,
-                   ex.id as exercise_id, ex.name as exercise, ex.slug as exercise_slug, ex.measure,
-                   ex.default_bar_weight_kg
+                   pi.duration_seconds,
+                   case when sub.id is null then pi.weight_planned_kg end as weight_planned_kg,
+                   pi.superset_group, pi.rest_seconds, pi.progression_note,
+                   coalesce(zam.id, ex.id) as exercise_id,
+                   coalesce(zam.name, ex.name) as exercise,
+                   coalesce(zam.slug, ex.slug) as exercise_slug,
+                   coalesce(zam.measure, ex.measure) as measure,
+                   coalesce(zam.default_bar_weight_kg, ex.default_bar_weight_kg) as default_bar_weight_kg,
+                   ex.id as planned_exercise_id, ex.name as planned_exercise,
+                   sub.id is not null as podmienione, sub.reason as powod_podmiany
               from training.planned_item pi
               join training.exercise ex on ex.id = pi.exercise_id
               left join training.performed_item_order o
                      on o.planned_item_id = pi.id and o.session_id = %s
+              left join training.performed_item_substitution sub
+                     on sub.planned_item_id = pi.id and sub.session_id = %s
+              left join training.exercise zam on zam.id = sub.exercise_id
              where pi.session_id = %s
              order by o.position nulls last, pi.ordinal
             """,
-            (performed_session_id, planned_session_id),
+            (performed_session_id, performed_session_id, planned_session_id),
         )
         return cur.fetchall()
 
+def planned_exercise_id(planned_item_id: int) -> int | None:
+    with cursor() as cur:
+        cur.execute("select exercise_id from training.planned_item where id = %s", (planned_item_id,))
+        row = cur.fetchone()
+        return row["exercise_id"] if row else None
+
+def substitution(performed_session_id: int, planned_item_id: int) -> dict | None:
+
+    with cursor() as cur:
+        cur.execute(
+            "select exercise_id, reason from training.performed_item_substitution "
+            " where session_id = %s and planned_item_id = %s",
+            (performed_session_id, planned_item_id),
+        )
+        return cur.fetchone()
+
+def set_substitution(performed_session_id: int, planned_item_id: int, exercise_id: int,
+                     reason: str | None) -> None:
+
+    with cursor() as cur:
+        cur.execute(
+            """
+            insert into training.performed_item_substitution
+                (session_id, planned_item_id, exercise_id, reason)
+            values (%s, %s, %s, %s)
+            on conflict (session_id, planned_item_id)
+            do update set exercise_id = excluded.exercise_id, reason = excluded.reason,
+                          chosen_at = now()
+            """,
+            (performed_session_id, planned_item_id, exercise_id, reason),
+        )
+
+def clear_substitution(performed_session_id: int, planned_item_id: int) -> None:
+
+    with cursor() as cur:
+        cur.execute(
+            "delete from training.performed_item_substitution "
+            " where session_id = %s and planned_item_id = %s",
+            (performed_session_id, planned_item_id),
+        )
 
 def do_now(performed_session_id: int, planned_item_id: int) -> None:
-    """„Robię teraz": karta idzie zaraz za ćwiczeniami już zaczętymi.
 
-    Nie na sam szczyt ekranu — wtedy zaczęte ćwiczenia spadałyby pod nią i ekran
-    przestawałby pokazywać przebieg treningu. Seria łączona przesuwa się w całości,
-    bo jej pozycje robi się na zmianę.
-
-    Zapisuje pełną kolejność sesji naraz (kasuje i wstawia), więc nie ma stanu
-    pośredniego z dwiema kartami na tym samym miejscu. Po zamknięciu treningu
-    trigger `guard_closed_order` odrzuci zmianę.
-    """
     with cursor() as cur:
         cur.execute(
             "select planned_session_id from training.performed_session where id = %s",
@@ -322,19 +314,8 @@ def do_now(performed_session_id: int, planned_item_id: int) -> None:
                 (performed_session_id, item_id, pozycja),
             )
 
-
 def split_superset_group(group: str) -> dict:
-    """Nowa wersja aktywnego planu z rozdzieloną wskazaną grupą serii łączonych.
 
-    Zgodnie z zasadą projektu poprawka planu to nowa wersja (`supersedes`),
-    nie edycja istniejących wierszy — inaczej zatarłaby się historia zamiaru.
-    Kopiuje wyłącznie sesje, do których nie ma jeszcze ŻADNEGO wpisu wykonania
-    (otwartego ani zamkniętego) — surowszy warunek niż w `next_session()`,
-    bo to funkcja wywoływana też W TRAKCIE trwającego treningu (przycisk
-    w `sesja.html`). Bez tego zaostrzenia trwająca sesja duplikowałaby się
-    w nowym planie i po zamknięciu wracałaby jako „do zrobienia" jeszcze raz.
-    Pozycje z podaną grupą tracą `superset_group`, reszta przechodzi bez zmian.
-    """
     with cursor() as cur:
         cur.execute(
             """
@@ -417,15 +398,8 @@ def split_superset_group(group: str) -> dict:
 
         return {"plan_id": nowy_plan_id, "sesje": skopiowane, "pozycje_rozdzielone": rozdzielone}
 
-
 def clear_superset_group_for_session(planned_session_id: int, group: str) -> None:
-    """Zdejmuje oznaczenie grupy z pozycji BIEŻĄCEJ, trwającej sesji.
 
-    To metadane planu, nie wynik: `planned_item` nie ma triggera niezmienności
-    (ten pilnuje tylko `performed_set`), więc dopóki sesja trwa, korekta
-    „to jednak nie jest seria łączona" idzie wprost, bez nowej wersji planu.
-    Wersją planu na przyszłe tygodnie zajmuje się osobno `split_superset_group`.
-    """
     with cursor() as cur:
         cur.execute(
             "update training.planned_item set superset_group = null "
@@ -433,9 +407,8 @@ def clear_superset_group_for_session(planned_session_id: int, group: str) -> Non
             (planned_session_id, group),
         )
 
-
 def last_results() -> dict[int, dict]:
-    """Co podniosłeś ostatnim razem, per ćwiczenie. Rdzeń użyteczności widoku."""
+
     with cursor() as cur:
         cur.execute(
             """
@@ -450,13 +423,8 @@ def last_results() -> dict[int, dict]:
         )
         return {r["exercise_id"]: r for r in cur.fetchall()}
 
-
 def last_session_sets(exercise_ids: list[int]) -> dict[int, dict]:
-    """Serie ćwiczenia z ostatniego zamkniętego treningu, w którym było robione.
 
-    Podstawa „Idzie w górę" (`main.do_podbicia`): reguła progresji patrzy na
-    wszystkie serie z ostatniego razu, nie na ostatnią serię jak `last_results()`.
-    """
     if not exercise_ids:
         return {}
     with cursor() as cur:
@@ -474,19 +442,23 @@ def last_session_sets(exercise_ids: list[int]) -> dict[int, dict]:
                    count(*) as serie,
                    min(c.repetitions) as min_powt,
                    min(c.weight_total_kg) as min_kg,
-                   max(c.weight_total_kg) as max_kg
+                   max(c.weight_total_kg) as max_kg,
+                    array_agg(c.repetitions order by c.set_number) as powt,
+                    (array_agg(c.repetitions order by c.set_number desc))[1] as ost_powt,
+                    (array_agg(c.reps_in_reserve order by c.set_number desc))[1] as ost_rir,
+                    (array_agg(c.to_failure order by c.set_number desc))[1] as ost_upadek,
+                    bool_or(c.reps_in_reserve is not null or c.to_failure is not null) as oceny_nowe,
+                   max(f.effort) as wysilek
               from ostatnia o
               join training.performed_set_current c
                 on c.session_id = o.session_id and c.exercise_id = o.exercise_id
+              left join training.performed_item_feedback f
+                on f.session_id = o.session_id and f.exercise_id = o.exercise_id
              group by o.exercise_id
             """,
             (exercise_ids,),
         )
         return {r["exercise_id"]: r for r in cur.fetchall()}
-
-
-# ----------------------------------------------------------------- wykonanie
-
 
 def start_session(planned_session_id: int, location: str) -> int:
     with cursor() as cur:
@@ -502,7 +474,6 @@ def start_session(planned_session_id: int, location: str) -> int:
         )
         return cur.fetchone()["id"]
 
-
 def sets_of(performed_session_id: int) -> list[dict]:
     with cursor() as cur:
         cur.execute(
@@ -510,6 +481,7 @@ def sets_of(performed_session_id: int) -> list[dict]:
             select c.id, c.planned_item_id, c.exercise_id, c.set_number,
                    c.repetitions, c.duration_seconds, c.bar_weight_kg,
                    c.added_weight_kg, c.weight_total_kg, c.note, c.rest_seconds,
+                    c.reps_in_reserve, c.to_failure,
                    ex.name as exercise, ex.measure,
                    zam.name as substituted_from
               from training.performed_set_current c
@@ -522,6 +494,15 @@ def sets_of(performed_session_id: int) -> list[dict]:
         )
         return cur.fetchall()
 
+def last_gums() -> dict[int, str]:
+
+    with cursor() as cur:
+        cur.execute(
+            "select distinct on (exercise_id) exercise_id, note from training.performed_set "
+            " where note ~ '^(Zielona|Fioletowa|Czarna|Czerwona|Żółta)' "
+            " order by exercise_id, id desc"
+        )
+        return {w["exercise_id"]: w["note"] for w in cur.fetchall()}
 
 def add_set(
     performed_session_id: int,
@@ -535,12 +516,14 @@ def add_set(
     substituted_from_exercise_id: int | None,
     note: str | None,
     rest_seconds: int | None = None,
+    reps_in_reserve: int | None = None,
+    to_failure: bool | None = None,
 ) -> int:
     with cursor() as cur:
-        # Data treningu to dzień pierwszej serii, nie dzień otwarcia sesji.
-        # Sesja otwarta i porzucona 27.09 przejęła trening z 4.10 — strona główna
-        # przekierowuje do otwartej sesji, więc stara data szła razem z nią.
-        # Ten sam błąd dał sesji 53 datę 16.09 zamiast 19.09.
+
+
+
+
         cur.execute(
             """
             update training.performed_session
@@ -556,8 +539,8 @@ def add_set(
             insert into training.performed_set
                 (session_id, planned_item_id, exercise_id, substituted_from_exercise_id,
                  set_number, repetitions, duration_seconds, bar_weight_kg, added_weight_kg,
-                 note, rest_seconds)
-            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 note, rest_seconds, reps_in_reserve, to_failure)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             returning id
             """,
             (
@@ -572,10 +555,11 @@ def add_set(
                 added_weight_kg,
                 note,
                 rest_seconds,
+                reps_in_reserve,
+                to_failure,
             ),
         )
         return cur.fetchone()["id"]
-
 
 def update_set(
     set_id: int,
@@ -584,28 +568,26 @@ def update_set(
     bar_weight_kg: float,
     added_weight_kg: float,
     rest_seconds: int | None = None,
+    reps_in_reserve: int | None = None,
+    to_failure: bool | None = None,
+    note: str | None = None,
 ) -> None:
-    """Poprawka serii w trakcie treningu.
 
-    Działa tylko przy otwartej sesji — po zamknięciu trigger `guard_closed`
-    odrzuci UPDATE i trzeba zapisać korektę jako nowy wiersz.
-    """
     with cursor() as cur:
         cur.execute(
             "update training.performed_set "
             "   set repetitions = %s, duration_seconds = %s, "
-            "       bar_weight_kg = %s, added_weight_kg = %s, rest_seconds = %s "
+            "       bar_weight_kg = %s, added_weight_kg = %s, rest_seconds = %s, "
+            "       reps_in_reserve = %s, to_failure = %s, note = %s "
             " where id = %s",
             (repetitions, duration_seconds, bar_weight_kg, added_weight_kg,
-             rest_seconds, set_id),
+             rest_seconds, reps_in_reserve, to_failure, note, set_id),
         )
 
-
 def delete_set(set_id: int) -> None:
-    """Skasowanie omyłkowej serii. Też tylko przy otwartej sesji."""
+
     with cursor() as cur:
         cur.execute("delete from training.performed_set where id = %s", (set_id,))
-
 
 def close_session(performed_session_id: int, feeling: str | None, notes: str | None) -> None:
     with cursor() as cur:
@@ -615,7 +597,6 @@ def close_session(performed_session_id: int, feeling: str | None, notes: str | N
             " where id = %s and closed_at is null",
             (feeling or None, notes or None, performed_session_id),
         )
-
 
 def session_header(performed_session_id: int) -> dict | None:
     with cursor() as cur:
@@ -631,14 +612,8 @@ def session_header(performed_session_id: int) -> dict | None:
         )
         return cur.fetchone()
 
-
 def deviations(performed_session_id: int) -> list[dict]:
-    """Odchylenia wykonania od planu — to czyta agent na koniec tygodnia.
 
-    Ułożone w kolejności WYKONANIA (pierwsza seria każdej pozycji), nie planu:
-    użytkownik może przestawiać ćwiczenia w trakcie i ta kolejność jest
-    informacją dla korekty planu. `plan_nr` zostaje, żeby było widać różnicę.
-    """
     with cursor() as cur:
         cur.execute(
             """
@@ -664,24 +639,15 @@ def deviations(performed_session_id: int) -> list[dict]:
         )
         return cur.fetchall()
 
-
-# ----------------------------------------------------- odczucia do ćwiczeń
-
-
 def item_feedback(performed_session_id: int) -> dict[int, dict]:
-    """Ból i intensywność wysiłku, per ćwiczenie. Klucz: `exercise_id`.
 
-    Kluczem jest ćwiczenie faktycznie wykonane, nie pozycja planu — po podmianie
-    odczucie należy do zamiennika, bo to jego się robiło.
-    """
     with cursor() as cur:
         cur.execute(
-            "select exercise_id, planned_item_id, pain_note, effort "
+            "select exercise_id, planned_item_id, pain_note, effort, note "
             "  from training.performed_item_feedback where session_id = %s",
             (performed_session_id,),
         )
         return {r["exercise_id"]: r for r in cur.fetchall()}
-
 
 def save_item_feedback(
     performed_session_id: int,
@@ -689,10 +655,11 @@ def save_item_feedback(
     exercise_id: int,
     pain_note: str | None,
     effort: int | None,
+    note: str | None = None,
 ) -> None:
-    """Zapis odczucia. Wyczyszczenie obu pól kasuje wiersz, bo pusty nic nie znaczy."""
+
     with cursor() as cur:
-        if pain_note is None and effort is None:
+        if pain_note is None and effort is None and note is None:
             cur.execute(
                 "delete from training.performed_item_feedback "
                 " where session_id = %s and exercise_id = %s",
@@ -703,25 +670,25 @@ def save_item_feedback(
         cur.execute(
             """
             insert into training.performed_item_feedback
-                (session_id, planned_item_id, exercise_id, pain_note, effort)
-            values (%s, %s, %s, %s, %s)
+                (session_id, planned_item_id, exercise_id, pain_note, effort, note)
+            values (%s, %s, %s, %s, %s, %s)
             on conflict (session_id, exercise_id) do update
                set pain_note = excluded.pain_note,
                    effort = excluded.effort,
+                   note = excluded.note,
                    planned_item_id = coalesce(excluded.planned_item_id,
                                               training.performed_item_feedback.planned_item_id),
                    updated_at = now()
             """,
-            (performed_session_id, planned_item_id, exercise_id, pain_note, effort),
+            (performed_session_id, planned_item_id, exercise_id, pain_note, effort, note),
         )
 
-
 def session_feedback(performed_session_id: int) -> list[dict]:
-    """To samo, ale do podsumowania — z nazwą ćwiczenia i w kolejności planu."""
+
     with cursor() as cur:
         cur.execute(
             """
-            select ex.name as exercise, f.pain_note, f.effort
+            select ex.name as exercise, f.pain_note, f.effort, f.note
               from training.performed_item_feedback f
               join training.exercise ex on ex.id = f.exercise_id
               left join training.planned_item pi on pi.id = f.planned_item_id
@@ -732,14 +699,8 @@ def session_feedback(performed_session_id: int) -> list[dict]:
         )
         return cur.fetchall()
 
-
 def bar_weight(exercise_id: int) -> float:
-    """Waga samego gryfu dla ćwiczenia — potrzebna przy podmianie.
 
-    Formularz przysyła gryf ćwiczenia z planu. Po podmianie sprzęt bywa inny
-    (sztanga 20 kg zamiast gryfu łamanego 7 kg), więc rozbicie ciężaru łącznego
-    musi iść po katalogu zamiennika, nie po tym, co było w planie.
-    """
     with cursor() as cur:
         cur.execute(
             "select default_bar_weight_kg from training.exercise where id = %s",
@@ -748,12 +709,8 @@ def bar_weight(exercise_id: int) -> float:
         row = cur.fetchone()
         return float(row["default_bar_weight_kg"]) if row else 0.0
 
-
-# ----------------------------------------------------------------- historia
-
-
 def closed_sessions(limit: int = 50) -> list[dict]:
-    """Zamknięte treningi, od najnowszego. To karmi zakładkę „Historia"."""
+
     with cursor() as cur:
         cur.execute(
             """
@@ -776,27 +733,16 @@ def closed_sessions(limit: int = 50) -> list[dict]:
         )
         return cur.fetchall()
 
-
-# ----------------------------------------------------------------- postęp
-
-
 def closed_session_count() -> int:
-    """Ile treningów zamknięto w ogóle — prawy koniec osi wykresu.
 
-    Oś liczy treningi, nie tygodnie. Tydzień przestał być
-    jednostką, kiedy w jednym tygodniu wypadły dwa treningi: grupowanie po
-    tygodniu zlewało je w jeden punkt, a numer z etykiety planu („Tydzień 7")
-    nic nie znaczy przy planie pisanym jako „Trening 1…8".
-    """
     with cursor() as cur:
         cur.execute(
             "select count(*) as n from training.performed_session where closed_at is not null"
         )
         return cur.fetchone()["n"]
 
-
 def exercises_with_history() -> list[dict]:
-    """Ćwiczenia, które mają cokolwiek w historii — reszty nie ma po co pokazywać."""
+
     with cursor() as cur:
         cur.execute(
             """
@@ -815,16 +761,8 @@ def exercises_with_history() -> list[dict]:
         )
         return cur.fetchall()
 
-
 def exercise_history(exercise_id: int) -> list[dict]:
-    """Wszystkie serie jednego ćwiczenia, pogrupowane po treningu.
 
-    Jeden trening daje jeden punkt na wykresie, a `nr` to jego numer w całej
-    historii zamkniętych treningów — także tych, w których tego ćwiczenia nie było,
-    więc przerwa w ćwiczeniu widać jako odstęp na osi. Bierzemy serię najlepszą,
-    nie średnią: średnia z serii do upadku mięśniowego mówi głównie o tym, ile
-    serii zrobiono, a nie o tym, na co było stać.
-    """
     with cursor() as cur:
         cur.execute(
             """
@@ -842,8 +780,7 @@ def exercise_history(exercise_id: int) -> list[dict]:
                    sum(c.weight_total_kg * c.repetitions) as tonaz,
                    sum(c.repetitions) as powt_razem,
                    sum(c.duration_seconds) as czas_razem,
-                   -- ciężar i powtórzenia z serii o największym iloczynie: to ona
-                   -- jest kandydatem na rekord dnia, a nie najcięższa przy jednym powtórzeniu
+
                    (array_agg(c.weight_total_kg order by c.weight_total_kg * coalesce(c.repetitions, 0) desc))[1] as rekord_ciezar,
                    (array_agg(c.repetitions order by c.weight_total_kg * coalesce(c.repetitions, 0) desc))[1] as rekord_powt
               from training.performed_set_current c
@@ -855,7 +792,6 @@ def exercise_history(exercise_id: int) -> list[dict]:
             (exercise_id,),
         )
         return cur.fetchall()
-
 
 def exercise(exercise_id: int) -> dict | None:
     with cursor() as cur:

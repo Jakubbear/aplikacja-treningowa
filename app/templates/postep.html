@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block tresc %}
 
-<section class="karta naglowek-tygodnia">
+<section class="focus-plan page-title section-banner">
+  <span class="section-symbol">{{ icon('M4 19v-5m6 5V9m6 10V4m5 15H2') }}</span>
   <h1>Postęp</h1>
-  <p class="meta">wybierz ćwiczenie</p>
+  <p class="meta">Wyniki z zakończonych treningów</p>
 </section>
 
 {% if not cwiczenia %}
@@ -12,7 +13,9 @@
 </section>
 {% endif %}
 
-<ol class="lista-plan">
+<details class="fold" open>
+  <summary>Ćwiczenia <span>{{ cwiczenia|length }}</span>{{ icon('M6 9l6 6 6-6') }}</summary>
+<ol class="lista-plan rows">
   {% for c in cwiczenia %}
   <li class="karta">
     <a href="/postep/{{ c.id }}" class="caly-wiersz">
@@ -28,5 +31,6 @@
   </li>
   {% endfor %}
 </ol>
+</details>
 
 {% endblock %}

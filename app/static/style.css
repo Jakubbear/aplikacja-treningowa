@@ -1,10 +1,3 @@
-/* Mobile-first, i to dosłownie: telefon jest jedynym urządzeniem, na którym ta
-   aplikacja pracuje naprawdę. Zakładam kciuk, nie mysz — pola i przyciski mają
-   co najmniej 44 px, bo obsługa dzieje się między seriami, jedną ręką, w rękawicy
-   albo mokrą dłonią.
-
-   Układ karty ćwiczenia wg makiety z 2026-09-13. */
-
 :root {
   --tlo: #141210;
   --karta: #211e1a;
@@ -37,8 +30,6 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-/* --- pasek --- */
-
 .pasek {
   display: flex;
   align-items: baseline;
@@ -60,8 +51,7 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Znacznik wersji układu — celowo widoczny na każdym ekranie, żeby nie dało się
-   zapomnieć, że to wersja do sprawdzenia, a nie docelowa. */
+
 .znacznik.uklad {
   background: var(--uwaga);
   color: #1a1200;
@@ -79,8 +69,6 @@ main {
   margin: 0 auto;
 }
 
-/* --- karta --- */
-
 .karta {
   background: var(--karta);
   border: 1px solid var(--karta-obwod);
@@ -95,9 +83,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 .meta { color: var(--przygaszony); font-size: .85rem; margin: 0; }
 .notka { color: var(--przygaszony); font-size: .82rem; margin: .4rem 0 0; }
 
-/* Nagłówek tygodnia jest tablicą, nie akapitem: nazwa i zakres dat, wyśrodkowane.
-   Notatka planu zeszła stąd w całości — czytało się ją raz, a wisiała nad każdym
-   wejściem do aplikacji. */
 .naglowek-tygodnia { text-align: left; padding: 1.15rem .85rem; }
 .tydzien-tytul { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .naglowek-tygodnia h1 { margin: 0; font-size: 1.5rem; }
@@ -130,9 +115,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 }
 .naglowek-tygodnia .meta { font-size: .8rem; }
 
-/* Nagłówek sesji wyrównany tak samo jak tygodnia — zgłoszone w trakcie testów,
-   że rozjazd między jednym a drugim „kole w oko". Pasek stanu przeniesiony na górę,
-   bo krawędź od lewej przestaje działać przy wyśrodkowanej treści. */
 .naglowek-sesji { text-align: center; }
 .naglowek-sesji h1 { margin: 0 0 .3rem; }
 .naglowek-sesji.trwa { border-left: none; border-top: 3px solid var(--akcent); }
@@ -140,9 +122,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 
 .lista-plan { list-style: none; padding: 0; margin: 0; }
 
-/* Plan tygodnia ma prowadzić prosto do treningu. Przy jedenastu ruchach jedenaście
-   osobnych kart zabiera więcej miejsca niż sama informacja, więc lista dostaje jedną
-   wspólną powierzchnię i lekkie podziały między wierszami. */
 .trening-plan { padding: 0; overflow: hidden; }
 .trening-plan .plan-item {
   display: grid;
@@ -165,8 +144,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
   font-size: .9rem;
   white-space: nowrap;
 }
-
-/* --- głowa karty ćwiczenia --- */
 
 .karta-glowa {
   display: flex;
@@ -213,8 +190,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 }
 .znacznik.ponad { background: rgba(255, 180, 84, .18); color: var(--uwaga); }
 
-/* --- przyciski ikonowe i rozwijane panele --- */
-
 .ikona {
   flex: none;
   width: var(--dotyk);
@@ -236,12 +211,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 .ikona:active { background: var(--akcent-cichy); }
 .ikona.nieczynna { color: var(--wiersz-obwod); border-color: var(--wiersz-obwod); cursor: default; }
 
-/* Panel podmiany: blok w normalnym przepływie, rozwijany zaznaczeniem pola.
-   Poprzednia wersja była nakładką (`position: absolute`) chowaną przez
-   `display: none` — i WebKit na iPhonie nie odrysowywał obszaru po zamknięciu,
-   więc panel zostawał na ekranie jako duch, wymieszany z treścią pod spodem.
-   Blok w przepływie zmienia wysokość karty, więc przeliczenie układu jest
-   wymuszone i artefakt nie ma jak powstać. */
 .przelacznik-zamiany:not(:checked) ~ .panel-zamiany { display: none; }
 .przelacznik-zamiany:checked ~ .karta-glowa .ikona-zamiany {
   background: var(--akcent);
@@ -262,8 +231,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 
 .cwiczenie { position: relative; }
 
-/* Formularz podmiany to kolumna, nie wiersz serii: `Zamiast tego robię` i `Dlaczego`
-   potrzebują pełnej szerokości, a nie kawałka rzędu obok pola ciężaru. */
 .wiersz-serii.podmiana { display: block; }
 .wiersz-serii.podmiana .pola-para { display: flex; gap: .45rem; }
 
@@ -272,16 +239,9 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 .ostatnio { color: var(--przygaszony); font-size: .85rem; margin: 0; }
 .ostatnio.brak { font-style: italic; }
 
-/* --- tryb poprawiania (ołówek) --- */
-
-/* Zapisana seria jest domyślnie faktem do przeczytania, nie polem do wypełnienia.
-   Dopiero ołówek odsłania edycję ciężaru, powtórzeń i kosze. Bez tego karta z sześcioma
-   polami tekstowymi zachęca do dotknięcia czegoś, czego się nie chciało ruszać —
-   a w środku treningu to kosztuje wpis w historii, nie chwilę. */
-
 .przelacznik-edycji,
 .przelacznik-zamiany {
-  /* niewidoczne, ale wciąż osiągalne klawiaturą */
+
   position: absolute;
   opacity: 0;
   width: 1px;
@@ -299,8 +259,6 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
   outline-offset: 2px;
 }
 
-/* Poza trybem edycji: serie zapisane czytają się jak tekst. `pointer-events: none`
-   zamiast `readonly`, bo atrybutu nie da się przełączyć samym CSS-em. */
 .przelacznik-edycji:not(:checked) ~ .serie .zapisana input {
   pointer-events: none;
   background: transparent;
@@ -311,10 +269,7 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
 .przelacznik-edycji:not(:checked) ~ .serie .zapisana .akcja,
 .przelacznik-edycji:not(:checked) ~ .serie .zapisana .zapisz { display: none; }
 
-/* W trybie edycji widać, że karta jest „otwarta" — inaczej łatwo w nim zostać. */
 .przelacznik-edycji:checked ~ .serie .zapisana { border-color: var(--akcent); }
-
-/* --- wiersz serii --- */
 
 .serie { list-style: none; padding: 0; margin: 0; }
 
@@ -329,12 +284,12 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
   gap: .45rem;
   flex-wrap: wrap;
 }
-/* Zrobione widać z odległości wyciągniętej ręki: zielona krawędź od lewej. */
+
 .serie > .wiersz.zapisana { border-left: 3px solid var(--zrobione); }
 .serie > .wiersz.planowana { opacity: .82; }
 .serie > .wiersz.zapisano { border-color: var(--zrobione); }
 .serie > .wiersz.blad-zapisu { border-color: var(--zle); background: var(--zle-cichy); }
-/* Zapis w drodze: haczyk przygasa, żeby drugi stuk nie wyglądał na potrzebny. */
+
 .w-locie button[type=submit] { opacity: .45; }
 .notka-sieci { color: var(--zle); width: 100%; }
 
@@ -344,14 +299,11 @@ h2 { font-size: .85rem; margin: 0 0 .6rem; color: var(--przygaszony); text-trans
   gap: .45rem;
   flex: 1;
   min-width: 0;
-  /* Bez zawijania pole przerwy nie schodziło do własnej linii, tylko ściskało
-     ciężar i powtórzenia do zera — etykiety nachodziły wtedy na siebie. */
+
   flex-wrap: wrap;
 }
 .wiersz .akcja { flex: none; }
-/* Notatka pod serią („zamiast: …") jest wierszem osobnym, nie kolejnym elementem
-   w rzędzie. Bez tego zabierała szerokość polom ciężaru i powtórzeń — etykiety
-   nachodziły na siebie, a wartość ściskała się do jednego znaku. */
+
 .wiersz > .notka { flex-basis: 100%; width: 100%; margin-top: .5rem; }
 
 .nr-serii {
@@ -406,8 +358,6 @@ select { padding-right: .6rem; margin-top: .25rem; }
 .pola label { flex: 1; }
 .pola-para { display: flex; gap: .45rem; margin-bottom: .6rem; }
 
-/* --- przyciski --- */
-
 button { font: inherit; border: none; border-radius: 8px; cursor: pointer; }
 button[hidden] { display: none; }
 
@@ -431,12 +381,9 @@ button.drobny {
   flex: none;
 }
 
-/* „▶ Robię teraz" — cała szerokość pod nagłówkiem karty, bo trafia się w nią
-   kciukiem w biegu, między seriami; ikona w rzędzie obok ⇄ i ✎ byłaby za mała. */
 .robie-teraz { margin: 0 0 .7rem; }
 .robie-teraz button { width: 100%; }
 
-/* „+ Dodaj serię" — obrys, nie plama: to ruch wyjątkowy, nie główny. */
 .dodatkowa { margin: .2rem 0 .9rem; }
 .dodatkowa .przycisk-wiersz {
   list-style: none;
@@ -462,18 +409,12 @@ button.drobny {
   flex-wrap: wrap;
 }
 
-/* --- ból i intensywność --- */
-
 .odczucie {
   border-top: 1px solid var(--karta-obwod);
   padding-top: .85rem;
   margin-top: .2rem;
 }
 
-/* „nie" i „tak" stoją OBOK SIEBIE, oba widoczne, „tak" po prawej.
-   Poprzednia wersja pokazywała tylko bieżącą odpowiedź i podmieniała napis po
-   dotknięciu — zgłoszone w testach: nie widać wtedy, że to jest w ogóle do
-   naciśnięcia: „jakbym tego nie nacisnął, kazałbym ci to poprawić". */
 .radio-nie,
 .radio-tak {
   position: absolute;
@@ -510,8 +451,7 @@ button.drobny {
   font-size: .95rem;
   cursor: pointer;
 }
-/* Kolor tylko przy „tak": to jedyne pole w karcie, które ma trafić do lekarza,
-   a nie do programu treningowego. „nie" zostaje spokojne. */
+
 .radio-nie:checked ~ .pytanie-bolu .opcja-nie {
   border-color: var(--przygaszony);
   color: var(--tekst);
@@ -528,15 +468,26 @@ button.drobny {
   outline-offset: 2px;
 }
 .radio-tak:not(:checked) ~ .pole-bolu { display: none; }
+.pole-notatki { margin-bottom: .6rem; }
+.pole-notatki textarea {
+  width: 100%;
+  min-height: var(--dotyk);
+  padding: .55rem .6rem;
+  font: inherit;
+  font-size: 1.05rem;
+  background: var(--pole);
+  color: var(--tekst);
+  border: 1px solid var(--wiersz-obwod);
+  border-radius: 8px;
+  resize: vertical;
+}
+.pole-notatki textarea:focus { outline: 2px solid var(--akcent); outline-offset: 1px; }
 .odczucie.zapisano { border-top-color: var(--zrobione); }
 .odczucie.blad-zapisu { border-top-color: var(--zle); }
 
 .wysilek { border: none; padding: 0; margin: 0; min-width: 0; }
 .wysilek legend { padding: 0; }
 
-/* Pięć stopni zamiast dziesięciu. Słupek rośnie i przechodzi z zieleni w czerwień,
-   więc stopień odczytuje się wzrokiem, a nie czytaniem cyfry — a każde pole ma
-   na 390 px ok. 65 px zamiast 30, czyli realny cel dla kciuka. */
 .skala {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -569,9 +520,7 @@ button.drobny {
   border-radius: 3px;
   background: var(--wiersz-obwod);
 }
-/* Wysokość słupka niesie stopień, kolor niesie jego cenę — i oba działają, zanim
-   cokolwiek wybierzesz. Skala przygaszona, ale już zielono-czerwona, czyta się
-   jednym spojrzeniem; zaznaczenie tylko rozjaśnia to, co i tak widać. */
+
 .skala .stopien-1 { --stopien: #3ecf8e; }
 .skala .stopien-2 { --stopien: #9ad13c; }
 .skala .stopien-3 { --stopien: #ffc531; }
@@ -600,8 +549,6 @@ button.drobny {
 .skala input[type="radio"]:checked + label .slupek { opacity: 1; }
 .skala input[type="radio"]:checked + label .opis { color: var(--tekst); font-weight: 700; }
 .skala input[type="radio"]:focus-visible + label { outline: 2px solid var(--akcent); outline-offset: 2px; }
-
-/* --- pozostałe listy --- */
 
 .serie.proste { margin: .6rem 0; }
 .serie.proste > li {
@@ -633,16 +580,10 @@ button.drobny {
   font-weight: 700;
 }
 
-/* Wąskie telefony: wiersz serii rozpada się na dwa piętra zamiast ściskać pola
-   poniżej czytelności. */
 @media (max-width: 360px) {
   .nr-serii { min-width: 100%; margin-bottom: .35rem; }
 }
 
-/* --- pasek zakładek na dole --- */
-
-/* Na dole, nie na górze: obsługa dzieje się kciukiem jednej ręki, a dół ekranu
-   to jedyne miejsce, do którego kciuk sięga bez przekładania telefonu. */
 .zakladki {
   position: fixed;
   left: 50%;
@@ -673,16 +614,11 @@ button.drobny {
 .zakladki .ikonka { width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .zakladki a.wybrana .ikonka { background: var(--akcent); color: #061323; border-radius: 50%; box-sizing: content-box; padding: .45rem; }
 
-/* Pasek zasłaniałby koniec treści — stąd zapas na dole strony. */
 body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
-
-/* --- historia --- */
 
 .caly-wiersz { display: block; color: inherit; text-decoration: none; }
 .trening-historia .data { font-weight: 700; font-size: 1.05rem; }
 .trening-historia .nazwa { color: var(--przygaszony); font-weight: 400; font-size: .9rem; }
-
-/* --- wykres --- */
 
 .ramka-wykresu { margin: .35rem 0 0; }
 .wykres { width: 100%; height: auto; display: block; overflow: visible; }
@@ -695,8 +631,7 @@ body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
   stroke-linecap: round;
 }
 .wykres .kropka { fill: var(--akcent); stroke: var(--karta); stroke-width: 2; }
-/* Punkt policzony z długiej serii jest oszacowaniem naciąganym — pusty środek
-   mówi „to jest mniej pewne" bez dopisywania gwiazdki przy każdej liczbie. */
+
 .wykres .kropka.niepewna { fill: var(--karta); stroke: var(--akcent); stroke-width: 2.5; }
 .wykres .etykieta-svg { fill: var(--przygaszony); font-size: 11px; font-family: inherit; }
 .wykres .etykieta-svg.os { font-size: 10px; text-anchor: start; }
@@ -721,8 +656,6 @@ body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
   color: var(--akcent);
   font-weight: 700;
 }
-
-/* --- postęp tygodniowy --- */
 
 .wybor-cwiczenia { margin: 0 0 .9rem; }
 .wybor-cwiczenia summary {
@@ -777,7 +710,6 @@ body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 .progresja-tygodniowa li.obecnie { border-color: var(--akcent); }
 .progresja-tygodniowa li.obecnie::before { background: var(--akcent); }
 
-/* Oddziela wybór miejsca od końca listy, szczególnie przy 11. ćwiczeniu. */
 .trening-plan { margin-bottom: 1.35rem; }
 
 .ostrzezenie {
@@ -789,15 +721,11 @@ body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 .os-opis { display: flex; align-items: center; gap: .4rem; margin: .1rem 0 .2rem; }
 .trening-historia .plan { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 
-/* Przerwa zajmuje własną linię w wierszu serii — trzy pola obok siebie nie
-   mieszczą się na 390 px w rozmiarze, w który da się trafić kciukiem. */
 .pole.przerwa { flex-basis: 100%; margin-top: .5rem; }
 .pole.przerwa .etykieta { font-size: .68rem; }
 .pole.przerwa input { min-height: 2.4rem; font-size: .95rem; padding-right: 1.6rem; }
 .pole.przerwa .jedn { right: .5rem; }
 
-/* --- tydzień jako jednostka ---
-   Strzałki po bokach zakresu dat: kciukiem w róg, nie w środek. Pole dotyku 44 px. */
 .nawigacja-tygodni { display: flex; align-items: center; gap: .5rem; padding: .8rem .55rem; }
 .nawigacja-tygodni .srodek { flex: 1; min-width: 0; text-align: center; }
 .nawigacja-tygodni h1 { margin: 0; font-size: 1.5rem; }
@@ -841,13 +769,8 @@ body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 .naglowek-treningu h2 { margin: 0; font-size: 1.5rem; text-transform: none; letter-spacing: 0; color: var(--tekst); }
 .naglowek-treningu .notka { margin-top: .45rem; }
 
-/* Znacznik serii łączonej w liście planu trafiał do kolumny numeru (2 rem)
-   i zawijał się w kółko — dostaje własny wiersz pod nazwą. */
 .trening-plan .znaczniki { grid-column: 2 / -1; grid-row: 2; margin: -.35rem 0 0; }
 
-/* --- mini-kalendarz w karcie dat ---
-   Mały, bo to orientacja, nie wybór dnia. Wiersz tygodnia ma 1,6 rem wysokości —
-   mniej niż 44 px, ale skok strzałkami zostaje głównym sposobem nawigacji. */
 .daty { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .daty-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .daty-tekst h2 { margin: 0; font-size: 1.5rem; text-transform: none; letter-spacing: 0; color: var(--tekst); }
@@ -860,7 +783,6 @@ body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 .mk-wiersz.wybrany { background: var(--uwaga); color: #1a1205; font-weight: 700; }
 .mk-wiersz.wybrany .obcy { color: rgba(26, 18, 5, .55); }
 
-/* „Idzie w górę" w wolnym miejscu obok kalendarza. */
 .daty-prawo { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: .7rem; }
 .podbicie { align-self: stretch; }
 .podbicie h3 { margin: 0 0 .35rem; font-size: .72rem; font-weight: 600; color: var(--przygaszony); text-transform: uppercase; letter-spacing: .04em; }
@@ -869,7 +791,16 @@ body { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 .podbicie .kg-pod { display: block; color: var(--przygaszony); padding-left: 1rem; }
 .podbicie .kg-pod strong { color: var(--zrobione); }
 
-/* Korekty wizualne i czytelność; bez zmiany układu ani kolejności kontrolek. */
+.skala-zapasu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.skala-zapasu label { min-height: 3.4rem; justify-content: center; font-size: 1.05rem; font-weight: 700; }
+.upadek-serii { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; margin: .2rem 0 .35rem; }
+.upadek-serii input { width: 1.25rem; height: 1.25rem; }
+
+fieldset.zapas-serii { flex: 1 1 100%; width: 100%; min-width: 0; order: 10; border: 0; padding: 0; margin: .4rem 0 0; }
+.upadek-serii { order: 11; }
+form:has(.zapas-serii) > .potwierdz, form:has(.zapas-serii) > .zapisz { order: 12; }
+form:has(.zapas-serii) > .pole.przerwa { order: 13; }
+
 :root { color-scheme: dark; }
 body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 input, select, textarea, button { font-family: inherit; font-variant-numeric: tabular-nums; }
@@ -900,8 +831,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .naglowek-sesji h1 { font-weight: 700; letter-spacing: -.02em; }
 button.glowny { font-weight: 750; }
 
-
-/* Restyl: „Grafit · Szampan”, odmiana B (ciepły beż jako stan „zrobione”, drobne napisy 600). Dopiski bez zmian układu. */
 :root {
   --waga-drobnych: 600;
   --przygaszony: #c2b6a3;
@@ -919,12 +848,9 @@ h2:not(.nazwa):not(.naglowek-treningu h2):not(.daty-tekst h2):not(.progresja-tyg
 }
 .etykieta { color: var(--tekst-etykiet); }
 .plan, .panel .plan, .trening-plan .plan { color: var(--tekst-planu); }
-/* Wygrywa z końcową regułą bazową przywracającą akcent. */
+
 button.konczacy { background: var(--zrobione); }
 
-/* Ćwiczenie w całości skończone — tylko dyskretne ✓ przy nazwie,
-   bez ramki i tła. Ramkę (3 px, jak pasek zrobionej serii) dostaje ćwiczenie AKTUALNE —
-   pierwsze nieukończone (szablon dodaje `.aktualne`): „tu teraz jesteś". */
 .karta.cwiczenie.ukonczone .karta-glowa .nazwa::after {
   content: " ✓";
   color: var(--zrobione);
@@ -933,9 +859,28 @@ button.konczacy { background: var(--zrobione); }
 }
 .karta.cwiczenie.aktualne { border: 3px solid var(--zrobione); }
 
-/* Zapisana seria poza edycją: „kg" stoi zaraz za liczbą — pole ciężaru ma szerokość
-   z liczby znaków (`--zn` z szablonu, jednostka `ch`), a nie sztywny odstęp, który
-   przy „27,5" wchodził na cyfry. Pole przerwy zostaje po staremu. */
 .przelacznik-edycji:not(:checked) ~ .serie .zapisana .pole:not(.przerwa) .wejscie { display: flex; align-items: baseline; gap: .3rem; }
 .przelacznik-edycji:not(:checked) ~ .serie .zapisana .pole:not(.przerwa) .wejscie input { width: calc(var(--zn, 3) * 1ch + .4ch); min-width: 0; padding-right: 0; }
 .przelacznik-edycji:not(:checked) ~ .serie .zapisana .pole:not(.przerwa) .jedn { position: static; transform: none; left: auto; right: auto; }
+
+.pole-gumy { flex: 1.5 1 0; }
+.wiersz-serii .pole-gumy input[type="text"] { padding-left: .5rem; padding-right: .3rem; }
+.wiersz-serii .pole-gumy input[type="text"] { font-size: .95rem; font-weight: 600; letter-spacing: 0; }
+
+.przelacznik-otwarcia { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+.przelacznik-otwarcia:not(:checked) ~ :not(.karta-glowa):not(input) { display: none; }
+.karta-glowa .nazwa, .ikona-zwin { cursor: pointer; }
+.ikona-zwin { transition: transform .15s; }
+.przelacznik-otwarcia:checked ~ .karta-glowa .ikona-zwin { transform: rotate(180deg); }
+
+.wiersz-serii input[name="weight_total_kg"]::placeholder { font-size: .85rem; font-weight: 600; letter-spacing: 0; }
+.wiersz-serii input[name="weight_total_kg"]:placeholder-shown { padding-left: .4rem; padding-right: 0; }
+.wiersz-serii input[name="weight_total_kg"]:placeholder-shown ~ .jedn { display: none; }
+.przelacznik-edycji:not(:checked) ~ .serie .zapisana .pole:not(.przerwa) .wejscie input[name="weight_total_kg"]:placeholder-shown,
+.przelacznik-edycji:not(:checked) ~ .serie .zapisana .pole.pole-gumy:not(.przerwa) .wejscie input { width: 100%; padding-left: 0; padding-right: 0; }
+
+.przelacznik-otwarcia:not(:checked) ~ .karta-glowa { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+
+@media (max-width: 560px) {
+  .wiersz-serii > .nr-serii { min-width: 100%; margin-bottom: 0; }
+}

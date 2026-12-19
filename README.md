@@ -1,5 +1,21 @@
 # Aplikacja treningowa
 
+## Aktualizacja z wersji z migracją 0008
+
+Nowy widok łączy kalendarz, wybór miejsca i listę ćwiczeń. W trakcie treningu można podmienić ćwiczenie, dodać notatkę i uruchomić minutnik.
+
+Przed aktualizacją zrób kopię bazy. Na istniejącej bazie z migracją 0008 wykonaj raz, w katalogu projektu, w podanej kolejności
+
+```sh
+docker compose exec -T postgres psql -U trening -d trening -v ON_ERROR_STOP=1 < db/migrations/0009_podmiana.sql
+docker compose exec -T postgres psql -U trening -d trening -v ON_ERROR_STOP=1 < db/migrations/0010_notatka.sql
+docker compose exec -T postgres psql -U trening -d trening -v ON_ERROR_STOP=1 < db/migrations/0011_zapas.sql
+docker compose up -d --build
+```
+
+Przy nowej instalacji skrypt `db/zaloz.sh` uwzględnia wszystkie trzy migracje automatycznie.
+
+
 Prywatna aplikacja do prowadzenia **własnego** treningu siłowego. Plan układasz
 razem ze swoim asystentem AI, serie zapisujesz z telefonu w trakcie ćwiczenia,
 a aplikacja pokazuje, co poszło inaczej niż w planie i jak idzie postęp.
@@ -34,7 +50,7 @@ Instrukcja dla niego jest w sekcji **„Instrukcja dla asystenta AI"** niżej.
 
 ## Co to umie
 
-**Seria** ma dwie główne zakładki, Trening i Historia. W stopce znajdziesz Postęp i Instruktaże.
+W górnym pasku aplikacji **Seria** znajdziesz Trening, Historię, Postęp, Instruktaże i wybór koloru.
 
 - **Trening** — tydzień, strzałkami w przód i w tył, z mini-kalendarzem.
   Plan jest kolejką: jeden trening na tydzień, a drugi w tym samym tygodniu
@@ -42,8 +58,7 @@ Instrukcja dla niego jest w sekcji **„Instrukcja dla asystenta AI"** niżej.
   ciężar, bo ostatnio wszystkie serie doszły do górnego progu powtórzeń.
   W trakcie treningu otwiera się bieżące ćwiczenie. Poprawiasz liczbę powtórzeń
   przyciskami − i +, a po „Zapisz serię” widzisz kolejną serię lub ćwiczenie.
-  **„▶ Robię teraz"** przenosi ćwiczenie na górę, gdy robisz je w innej
-  kolejności niż w planie.
+  Możesz rozwinąć dowolne ćwiczenie. Przycisk odtwarzania w nagłówku otwiera dostępny instruktaż.
 - **Historia** — zamknięte treningi, od najnowszego, z podsumowaniem każdego.
 - **Postęp** — wykres na ćwiczenie: szacowany ciężar maksymalny (1RM), ciężar,
   tonaż albo powtórzenia.
@@ -173,7 +188,7 @@ otworzył go na telefonie i dodał do ekranu głównego. Komputer musi być
 włączony w czasie treningu — jeśli to niewygodne, opcja z małym serwerem
 domowym jest w [docs/wdrozenie.md](docs/wdrozenie.md).
 
-**Ustawienia z wywiadu** — stałe na górze `app/main.py`:
+**Ustawienia z wywiadu** — limit serii w `app/main.py`, próg powtórzeń i przyrost ciężaru w `app/progresja.py`:
 
 | Stała | Domyślnie | Co znaczy |
 |---|---|---|
